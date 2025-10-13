@@ -1,10 +1,11 @@
 import { adoptTemplate, currentHydrationNode, isHydrating } from './hydration'
 import { child, createTextNode } from './node'
+import { type Namespace, Namespaces } from '@vue/shared'
 
 let t: HTMLTemplateElement
 
 /*! #__NO_SIDE_EFFECTS__ */
-export function template(html: string, root?: boolean) {
+export function template(html: string, root?: boolean, ns?: Namespace) {
   let node: Node
   return (): Node & { $root?: true } => {
     if (isHydrating) {
@@ -20,8 +21,14 @@ export function template(html: string, root?: boolean) {
     }
     if (!node) {
       t = t || document.createElement('template')
-      t.innerHTML = html
-      node = child(t.content)
+      if (ns) {
+        const tag = ns === Namespaces.SVG ? 'svg' : 'math'
+        t.innerHTML = `<${tag}>${html}</${tag}>`
+        node = child(child(t.content) as ParentNode)
+      } else {
+        t.innerHTML = html
+        node = child(t.content)
+      }
     }
     const ret = node.cloneNode(true)
     if (root) (ret as any).$root = true
